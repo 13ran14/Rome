@@ -1,0 +1,54 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/login",
+      "style": {}
+    },
+    {
+      "path": "pages/register/register",
+      "style": {}
+    },
+    {
+      "path": "pages/house/list",
+      "style": {}
+    },
+    {
+      "path": "pages/house/detail",
+      "style": {}
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": {}
+    },
+    {
+      "path": "pages/contract/list",
+      "style": {}
+    }
+  ],
+  "globalStyle": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#667eea",
+    "navigationBarTitleText": "房源管理系统",
+    "navigationBarTextStyle": "white"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#667eea",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/house/list",
+        "text": "房源"
+      },
+      {
+        "pagePath": "pages/contract/list",
+        "text": "合同"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  }
+}

@@ -1,0 +1,149 @@
+<template>
+  <view class="login-container">
+    <view class="logo">
+      <text class="logo-text">房源管理系统</text>
+    </view>
+
+    <view class="form">
+      <view class="form-item">
+        <input 
+          v-model="loginForm.username" 
+          class="input" 
+          placeholder="请输入用户名"
+          placeholder-class="placeholder"
+        />
+      </view>
+
+      <view class="form-item">
+        <input 
+          v-model="loginForm.password" 
+          class="input" 
+          type="password"
+          placeholder="请输入密码"
+          placeholder-class="placeholder"
+        />
+      </view>
+
+      <button class="btn-login" @click="handleLogin" :loading="loading">
+        登录
+      </button>
+
+      <view class="links">
+        <text class="link" @click="goRegister">注册新账号</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup>
+import { reactive, ref } from 'vue'
+import { login } from '../../api/auth'
+import { useUserStore } from '../../stores/user'
+
+const userStore = useUserStore()
+const loading = ref(false)
+
+const loginForm = reactive({
+  username: '',
+  password: ''
+})
+
+const handleLogin = async () => {
+  if (!loginForm.username || !loginForm.password) {
+    uni.showToast({
+      title: '请输入用户名和密码',
+      icon: 'none'
+    })
+    return
+  }
+
+  loading.value = true
+  try {
+    const res = await login(loginForm)
+    userStore.setToken(res.data)
+    
+    uni.showToast({
+      title: '登录成功',
+      icon: 'success'
+    })
+
+    setTimeout(() => {
+      uni.reLaunch({
+        url: '/pages/house/list'
+      })
+    }, 1000)
+  } catch (error) {
+    console.error('登录失败:', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const goRegister = () => {
+  uni.navigateTo({
+    url: '/pages/register/register'
+  })
+}
+</script>
+
+<style scoped>
+.login-container {
+  padding: 40rpx;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.logo {
+  text-align: center;
+  padding: 80rpx 0;
+}
+
+.logo-text {
+  font-size: 48rpx;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.form {
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  padding: 60rpx 40rpx;
+}
+
+.form-item {
+  margin-bottom: 40rpx;
+}
+
+.input {
+  height: 80rpx;
+  border: 1px solid #e0e0e0;
+  border-radius: 10rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+}
+
+.placeholder {
+  color: #999999;
+}
+
+.btn-login {
+  width: 100%;
+  height: 80rpx;
+  line-height: 80rpx;
+  background-color: #667eea;
+  color: #ffffff;
+  border-radius: 10rpx;
+  font-size: 32rpx;
+  margin-top: 40rpx;
+}
+
+.links {
+  text-align: center;
+  margin-top: 30rpx;
+}
+
+.link {
+  color: #667eea;
+  font-size: 28rpx;
+}
+</style>
