@@ -1,11 +1,16 @@
 <template>
-  <view class="house-detail-page" v-if="houseInfo">
-    <!-- 房源图片 -->
-    <image 
-      class="detail-image" 
-      src="https://via.placeholder.com/750x500?text=房源图片" 
-      mode="aspectFill"
-    />
+<template>
+  <view class="house-detail-page" v-if="houseInfo">cd
+    <!-- 房源图片轮播 -->
+    <swiper class="detail-swiper" :indicator-dots="true" :autoplay="true" :interval="3000" :duration="500" circular>
+      <swiper-item v-for="(img, index) in houseImages" :key="index">
+        <image 
+          class="detail-image" 
+          :src="img.url || img" 
+          mode="aspectFill"
+        />
+      </swiper-item>
+    </swiper>
 
     <!-- 基本信息 -->
     <view class="info-section">
@@ -59,6 +64,15 @@ import { ref, computed, onMounted } from 'vue'
 import { getHouseDetail, generateShareCode } from '../../api/house'
 
 const houseInfo = ref(null)
+
+// 获取房源图片列表
+const houseImages = computed(() => {
+  if (houseInfo.value?.mediaList && houseInfo.value.mediaList.length > 0) {
+    return houseInfo.value.mediaList
+  }
+  // 如果没有图片，则显示默认图片
+  return [{ url: '/static/images/default-house.png' }]
+})
 
 const facilityList = computed(() => {
   if (!houseInfo.value?.facilities) return []
@@ -122,9 +136,9 @@ const handleShare = async () => {
 }
 
 const handleEdit = () => {
-  uni.showToast({
-    title: '请使用PC端编辑',
-    icon: 'none'
+  // 跳转到编辑页面
+  uni.navigateTo({
+    url: `/pages/house/edit?id=${houseInfo.value.id}`
   })
 }
 
@@ -140,9 +154,14 @@ onMounted(() => {
   padding-bottom: 120rpx;
 }
 
-.detail-image {
+.detail-swiper {
   width: 100%;
   height: 500rpx;
+}
+
+.detail-image {
+  width: 100%;
+  height: 100%;
 }
 
 .info-section {

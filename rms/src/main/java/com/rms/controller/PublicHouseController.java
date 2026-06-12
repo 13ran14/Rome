@@ -24,12 +24,16 @@ public class PublicHouseController {
      * 分页查询房源(租客端-公开)
      *
      * @param queryDTO 查询条件
+     * @param pageNum 页码
+     * @param pageSize 每页条数
      * @return 分页结果
      */
     @GetMapping("/page")
-    public Result<PageResult<HouseInfo>> page(HouseQueryDTO queryDTO) {
+    public Result<PageResult<HouseInfo>> page(HouseQueryDTO queryDTO,
+                                               @RequestParam(defaultValue = "1") Integer pageNum,
+                                               @RequestParam(defaultValue = "10") Integer pageSize) {
         try {
-            PageResult<HouseInfo> result = houseInfoService.pagePublic(queryDTO);
+            PageResult<HouseInfo> result = houseInfoService.pagePublic(queryDTO, pageNum, pageSize);
             return Result.success(result);
         } catch (Exception e) {
             return Result.error(e.getMessage());
@@ -37,7 +41,7 @@ public class PublicHouseController {
     }
 
     /**
-     * 根据ID查询房源详情
+     * 根据ID查询房源详情（包含图片）
      *
      * @param id 房源ID
      * @return 房源信息
@@ -48,7 +52,7 @@ public class PublicHouseController {
             // 增加浏览次数
             houseInfoService.incrementViewCount(id);
             
-            HouseInfo houseInfo = houseInfoService.getById(id);
+            HouseInfo houseInfo = houseInfoService.getByIdWithMedia(id);
             return Result.success(houseInfo);
         } catch (Exception e) {
             return Result.error(e.getMessage());

@@ -1,10 +1,11 @@
 package com.rms.service;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.rms.common.PageResult;
+import com.rms.dto.HouseDTO;
 import com.rms.dto.HouseQueryDTO;
 import com.rms.entity.HouseInfo;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -16,20 +17,20 @@ import java.util.List;
 public interface HouseInfoService {
 
     /**
-     * 创建房源
+     * 创建房源（带图片）
      *
-     * @param houseInfo 房源信息
+     * @param houseDTO 房源信息和图片
      * @return 房源ID
      */
-    Long create(HouseInfo houseInfo);
+    Long createWithImages(HouseDTO houseDTO);
 
     /**
-     * 更新房源
+     * 更新房源（带图片）
      *
-     * @param houseInfo 房源信息
+     * @param houseDTO 房源信息和图片
      * @return 是否成功
      */
-    boolean update(HouseInfo houseInfo);
+    boolean updateWithImages(HouseDTO houseDTO);
 
     /**
      * 删除房源
@@ -40,28 +41,32 @@ public interface HouseInfoService {
     boolean delete(Long id);
 
     /**
-     * 根据ID查询房源
+     * 根据ID查询房源（包含图片）
      *
      * @param id 房源ID
      * @return 房源信息
      */
-    HouseInfo getById(Long id);
+    HouseInfo getByIdWithMedia(Long id);
 
     /**
      * 分页查询房源(中介端)
      *
      * @param queryDTO 查询条件
+     * @param pageNum 页码
+     * @param pageSize 每页条数
      * @return 分页结果
      */
-    PageResult<HouseInfo> pageByAgent(HouseQueryDTO queryDTO);
+    PageResult<HouseInfo> pageByAgent(HouseQueryDTO queryDTO, Integer pageNum, Integer pageSize);
 
     /**
      * 分页查询房源(租客端-公开)
      *
      * @param queryDTO 查询条件
+     * @param pageNum 页码
+     * @param pageSize 每页条数
      * @return 分页结果
      */
-    PageResult<HouseInfo> pagePublic(HouseQueryDTO queryDTO);
+    PageResult<HouseInfo> pagePublic(HouseQueryDTO queryDTO, Integer pageNum, Integer pageSize);
 
     /**
      * 根据分享码查询房源

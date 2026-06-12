@@ -5,19 +5,27 @@ export function pageHouse(params) {
   return request.get('/house/page', params)
 }
 
-// 获取房源详情
+// 获取房源详情（包含图片）
 export function getHouseDetail(id) {
   return request.get(`/house/${id}`)
 }
 
-// 新增房源
-export function addHouse(data) {
-  return request.post('/house', data)
+// 新增房源（带图片）
+export function addHouse(formData) {
+  return request.post('/house', formData, {
+    header: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
 }
 
-// 更新房源
-export function updateHouse(data) {
-  return request.put('/house', data)
+// 更新房源（带图片）
+export function updateHouse(formData) {
+  return request.put('/house', formData, {
+    header: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
 }
 
 // 删除房源

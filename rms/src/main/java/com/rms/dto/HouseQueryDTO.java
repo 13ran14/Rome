@@ -61,14 +61,4 @@ public class HouseQueryDTO {
      * 标签ID列表
      */
     private java.util.List<Long> tagIds;
-    
-    /**
-     * 当前页码
-     */
-    private Integer pageNum = 1;
-    
-    /**
-     * 每页条数
-     */
-    private Integer pageSize = 10;
 }

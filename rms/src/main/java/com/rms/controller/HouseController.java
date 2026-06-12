@@ -6,6 +6,7 @@ import cn.afterturn.easypoi.excel.entity.ExportParams;
 import cn.afterturn.easypoi.excel.entity.ImportParams;
 import com.rms.common.PageResult;
 import com.rms.common.Result;
+import com.rms.dto.HouseDTO;
 import com.rms.dto.HouseQueryDTO;
 import com.rms.entity.HouseInfo;
 import com.rms.service.HouseInfoService;
@@ -33,15 +34,15 @@ public class HouseController {
     private final HouseInfoService houseInfoService;
 
     /**
-     * 创建房源
+     * 创建房源（带图片）
      *
-     * @param houseInfo 房源信息
+     * @param houseDTO 房源信息和图片
      * @return 房源ID
      */
     @PostMapping
-    public Result<Long> create(@RequestBody HouseInfo houseInfo) {
+    public Result<Long> create(@ModelAttribute HouseDTO houseDTO) {
         try {
-            Long id = houseInfoService.create(houseInfo);
+            Long id = houseInfoService.createWithImages(houseDTO);
             return Result.success("房源创建成功", id);
         } catch (Exception e) {
             return Result.error(e.getMessage());
@@ -49,15 +50,15 @@ public class HouseController {
     }
 
     /**
-     * 更新房源
+     * 更新房源（带图片）
      *
-     * @param houseInfo 房源信息
+     * @param houseDTO 房源信息和图片
      * @return 是否成功
      */
-    @PutMapping
-    public Result<Boolean> update(@RequestBody HouseInfo houseInfo) {
+    @PostMapping("/update")
+    public Result<Boolean> update(@ModelAttribute HouseDTO houseDTO) {
         try {
-            boolean success = houseInfoService.update(houseInfo);
+            boolean success = houseInfoService.updateWithImages(houseDTO);
             return success ? Result.success("房源更新成功", true) : Result.error("房源更新失败");
         } catch (Exception e) {
             return Result.error(e.getMessage());
@@ -81,7 +82,7 @@ public class HouseController {
     }
 
     /**
-     * 根据ID查询房源
+     * 根据ID查询房源（包含图片）
      *
      * @param id 房源ID
      * @return 房源信息
@@ -89,7 +90,7 @@ public class HouseController {
     @GetMapping("/{id}")
     public Result<HouseInfo> getById(@PathVariable Long id) {
         try {
-            HouseInfo houseInfo = houseInfoService.getById(id);
+            HouseInfo houseInfo = houseInfoService.getByIdWithMedia(id);
             return Result.success(houseInfo);
         } catch (Exception e) {
             return Result.error(e.getMessage());
@@ -100,12 +101,16 @@ public class HouseController {
      * 分页查询房源(中介端)
      *
      * @param queryDTO 查询条件
+     * @param pageNum 页码
+     * @param pageSize 每页条数
      * @return 分页结果
      */
     @GetMapping("/page")
-    public Result<PageResult<HouseInfo>> page(HouseQueryDTO queryDTO) {
+    public Result<PageResult<HouseInfo>> page(HouseQueryDTO queryDTO, 
+                                               @RequestParam(defaultValue = "1") Integer pageNum,
+                                               @RequestParam(defaultValue = "10") Integer pageSize) {
         try {
-            PageResult<HouseInfo> result = houseInfoService.pageByAgent(queryDTO);
+            PageResult<HouseInfo> result = houseInfoService.pageByAgent(queryDTO, pageNum, pageSize);
             return Result.success(result);
         } catch (Exception e) {
             return Result.error(e.getMessage());

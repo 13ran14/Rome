@@ -1,13 +1,21 @@
 import request from '@/utils/request'
 
-// 创建房源
-export function createHouse(data) {
-  return request.post('/house', data)
+// 创建房源（带图片）
+export function createHouse(formData) {
+  return request.post('/house', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
 }
 
-// 更新房源
-export function updateHouse(data) {
-  return request.put('/house', data)
+// 更新房源（带图片）
+export function updateHouse(formData) {
+  return request.post('/house/update', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
 }
 
 // 删除房源

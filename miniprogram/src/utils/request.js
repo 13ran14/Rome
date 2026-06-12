@@ -1,7 +1,9 @@
+import config from '../config/env'
+
 // 创建请求实例
 const request = {
-  baseURL: 'http://localhost:8080/api', // 本地开发环境
-  timeout: 10000,
+  baseURL: config.baseURL,
+  timeout: config.timeout,
   
   // GET请求
   get(url, params = {}) {

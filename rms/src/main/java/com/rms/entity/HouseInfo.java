@@ -7,6 +7,7 @@ import lombok.Data;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 房源信息实体类
@@ -144,4 +145,10 @@ public class HouseInfo implements Serializable {
     @TableField(fill = FieldFill.INSERT_UPDATE)
     @Excel(name = "更新时间", format = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;
+
+    /**
+     * 房源图片列表（非数据库字段）
+     */
+    @TableField(exist = false)
+    private List<HouseMedia> mediaList;
 }

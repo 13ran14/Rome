@@ -33,7 +33,7 @@
       >
         <image 
           class="house-image" 
-          src="https://via.placeholder.com/300x200?text=房源图片" 
+          :src="house.coverImage || '/static/images/default-house.png'" 
           mode="aspectFill"
         />
         <view class="house-info">
@@ -148,9 +148,8 @@ const goDetail = (id) => {
 }
 
 const showAddHouse = () => {
-  uni.showToast({
-    title: '请使用PC端新增房源',
-    icon: 'none'
+  uni.navigateTo({
+    url: '/pages/house/edit'
   })
 }
 

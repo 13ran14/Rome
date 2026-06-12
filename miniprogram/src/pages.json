@@ -17,6 +17,12 @@
       "style": {}
     },
     {
+      "path": "pages/house/edit",
+      "style": {
+        "navigationBarTitleText": "编辑房源"
+      }
+    },
+    {
       "path": "pages/profile/profile",
       "style": {}
     },

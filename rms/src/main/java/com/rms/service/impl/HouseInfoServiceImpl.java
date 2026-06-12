@@ -4,16 +4,26 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.rms.common.PageResult;
 import com.rms.common.UserContext;
+import com.rms.dto.HouseDTO;
 import com.rms.dto.HouseQueryDTO;
 import com.rms.entity.HouseInfo;
+import com.rms.entity.HouseMedia;
 import com.rms.mapper.HouseInfoMapper;
+import com.rms.mapper.HouseMediaMapper;
 import com.rms.service.HouseInfoService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,29 +38,48 @@ import java.util.UUID;
 public class HouseInfoServiceImpl implements HouseInfoService {
 
     private final HouseInfoMapper houseInfoMapper;
+    private final HouseMediaMapper houseMediaMapper;
+
+    @Value("${file.upload-path}")
+    private String uploadPath;
 
     /**
-     * 创建房源
+     * 创建房源（带图片）
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long create(HouseInfo houseInfo) {
+    public Long createWithImages(HouseDTO houseDTO) {
+        HouseInfo houseInfo = houseDTO.getHouseInfo();
+        List<MultipartFile> images = houseDTO.getImages();
+        
         // 设置中介ID(数据隔离)
         houseInfo.setAgentId(UserContext.getCurrentUserId());
         houseInfo.setStatus(1); // 默认上架
         houseInfo.setViewCount(0);
         houseInfo.setShareCode(generateUniqueCode());
         
+        // 保存房源信息
         houseInfoMapper.insert(houseInfo);
-        return houseInfo.getId();
+        Long houseId = houseInfo.getId();
+        
+        // 保存图片
+        if (images != null && !images.isEmpty()) {
+            saveImages(houseId, images);
+        }
+        
+        return houseId;
     }
 
     /**
-     * 更新房源
+     * 更新房源（带图片）
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean update(HouseInfo houseInfo) {
+    public boolean updateWithImages(HouseDTO houseDTO) {
+        HouseInfo houseInfo = houseDTO.getHouseInfo();
+        List<MultipartFile> images = houseDTO.getImages();
+        List<Long> deleteImageIds = houseDTO.getDeleteImageIds();
+        
         // 验证权限
         HouseInfo existHouse = houseInfoMapper.selectById(houseInfo.getId());
         if (existHouse == null) {
@@ -60,7 +89,20 @@ public class HouseInfoServiceImpl implements HouseInfoService {
             throw new RuntimeException("无权操作");
         }
         
-        return houseInfoMapper.updateById(houseInfo) > 0;
+        // 更新房源信息
+        boolean success = houseInfoMapper.updateById(houseInfo) > 0;
+        
+        // 删除图片
+        if (deleteImageIds != null && !deleteImageIds.isEmpty()) {
+            deleteImages(deleteImageIds);
+        }
+        
+        // 新增图片
+        if (images != null && !images.isEmpty()) {
+            saveImages(houseInfo.getId(), images);
+        }
+        
+        return success;
     }
 
     /**
@@ -82,23 +124,29 @@ public class HouseInfoServiceImpl implements HouseInfoService {
     }
 
     /**
-     * 根据ID查询房源
+     * 根据ID查询房源（包含图片）
      */
     @Override
-    public HouseInfo getById(Long id) {
-        return houseInfoMapper.selectById(id);
+    public HouseInfo getByIdWithMedia(Long id) {
+        HouseInfo houseInfo = houseInfoMapper.selectById(id);
+        if (houseInfo != null) {
+            // 查询图片列表
+            List<HouseMedia> mediaList = getHouseImages(id);
+            houseInfo.setMediaList(mediaList);
+        }
+        return houseInfo;
     }
 
     /**
      * 分页查询房源(中介端)
      */
     @Override
-    public PageResult<HouseInfo> pageByAgent(HouseQueryDTO queryDTO) {
+    public PageResult<HouseInfo> pageByAgent(HouseQueryDTO queryDTO, Integer pageNum, Integer pageSize) {
         LambdaQueryWrapper<HouseInfo> wrapper = buildQueryWrapper(queryDTO);
         // 只查询当前中介的房源
         wrapper.eq(HouseInfo::getAgentId, UserContext.getCurrentUserId());
         
-        Page<HouseInfo> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
+        Page<HouseInfo> page = new Page<>(pageNum, pageSize);
         Page<HouseInfo> result = houseInfoMapper.selectPage(page, wrapper);
         
         return new PageResult<>(result.getTotal(), (int) result.getCurrent(), (int) result.getSize(), result.getRecords());
@@ -108,12 +156,12 @@ public class HouseInfoServiceImpl implements HouseInfoService {
      * 分页查询房源(租客端-公开)
      */
     @Override
-    public PageResult<HouseInfo> pagePublic(HouseQueryDTO queryDTO) {
+    public PageResult<HouseInfo> pagePublic(HouseQueryDTO queryDTO, Integer pageNum, Integer pageSize) {
         LambdaQueryWrapper<HouseInfo> wrapper = buildQueryWrapper(queryDTO);
         // 只查询上架状态的房源
         wrapper.eq(HouseInfo::getStatus, 1);
         
-        Page<HouseInfo> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
+        Page<HouseInfo> page = new Page<>(pageNum, pageSize);
         Page<HouseInfo> result = houseInfoMapper.selectPage(page, wrapper);
         
         return new PageResult<>(result.getTotal(), (int) result.getCurrent(), (int) result.getSize(), result.getRecords());
@@ -240,6 +288,83 @@ public class HouseInfoServiceImpl implements HouseInfoService {
      */
     private String generateUniqueCode() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+    }
+
+    /**
+     * 保存图片
+     */
+    private void saveImages(Long houseId, List<MultipartFile> images) {
+        try {
+            // 确保目录存在
+            File dir = new File(uploadPath);
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+            
+            int sort = 0;
+            for (MultipartFile image : images) {
+                if (image.isEmpty()) {
+                    continue;
+                }
+                
+                // 验证文件类型
+                String contentType = image.getContentType();
+                if (contentType == null || !contentType.startsWith("image/")) {
+                    log.warn("跳过非图片文件: {}", image.getOriginalFilename());
+                    continue;
+                }
+                
+                // 生成文件名
+                String originalFilename = image.getOriginalFilename();
+                String extension = originalFilename != null ? 
+                    originalFilename.substring(originalFilename.lastIndexOf(".")) : ".jpg";
+                String filename = UUID.randomUUID().toString() + extension;
+                
+                // 保存文件
+                java.nio.file.Path path = Paths.get(uploadPath + filename);
+                Files.write(path, image.getBytes());
+                
+                // 保存记录到数据库
+                HouseMedia media = new HouseMedia();
+                media.setHouseId(houseId);
+                media.setUrl("/api/uploads/" + filename);
+                media.setType(1); // 1-图片
+                media.setSort(sort++);
+                houseMediaMapper.insert(media);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("保存图片失败", e);
+        }
+    }
+
+    /**
+     * 删除图片
+     */
+    private void deleteImages(List<Long> imageIds) {
+        for (Long imageId : imageIds) {
+            HouseMedia media = houseMediaMapper.selectById(imageId);
+            if (media != null) {
+                // 删除物理文件
+                try {
+                    String filePath = uploadPath + media.getUrl().substring(media.getUrl().lastIndexOf("/") + 1);
+                    Files.deleteIfExists(Paths.get(filePath));
+                } catch (IOException e) {
+                    log.error("删除图片文件失败: {}", media.getUrl(), e);
+                }
+                // 删除数据库记录
+                houseMediaMapper.deleteById(imageId);
+            }
+        }
+    }
+
+    /**
+     * 查询房源图片列表
+     */
+    private List<HouseMedia> getHouseImages(Long houseId) {
+        LambdaQueryWrapper<HouseMedia> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(HouseMedia::getHouseId, houseId)
+               .orderByAsc(HouseMedia::getSort);
+        return houseMediaMapper.selectList(wrapper);
     }
 
     /**

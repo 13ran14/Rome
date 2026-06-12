@@ -5,7 +5,10 @@
   "main": "main.js",
   "scripts": {
     "dev:mp-weixin": "uni -p mp-weixin",
-    "build:mp-weixin": "uni build -p mp-weixin"
+    "dev:trial": "uni -p mp-weixin --mode trial",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "build:trial": "uni build -p mp-weixin --mode trial",
+    "build:prod": "uni build -p mp-weixin --mode production"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-3080720230703001",
